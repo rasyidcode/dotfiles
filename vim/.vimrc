@@ -31,6 +31,13 @@ set noswapfile                " No Enable swap file, useful if crash recovery
 
 set updatetime=300          " Reduce updatetime to 300ms to increase user experienced
 
+" Reload externally changed files when there are no unsaved edits
+set autoread
+augroup auto_reload
+    autocmd!
+    autocmd FocusGained,BufEnter,CursorHold,CursorHoldI * checktime
+augroup END
+
 set signcolumn=yes          " Always show the signcolumn, otherwise it would shift the text each time diagnostic appear/become resolved
 
 " Searching
@@ -57,6 +64,7 @@ augroup END
 
 " --- Keybindings ---
 let mapleader = " "
+nnoremap <leader>u :checktime<CR>
 
 " --- Netrw settings
 let g:netrw_keepdir = 1         " Preserved the project root
