@@ -130,17 +130,17 @@ augroup END
 "
 
 " fuzzy finder settings
-nnoremap <leader>ff :Files<CR>
-nnoremap <leader>fg :GFiles<CR>
-nnoremap <leader>fb :Buffers<CR>
-nnoremap <leader>fh :History<CR>
-nnoremap <leader>fl :Lines<CR>
-nnoremap <leader>fb :BLines<CR>
-nnoremap <leader>fr :Rg<CR>
+nnoremap <leader>f :Files<CR>
+nnoremap <leader>g :GFiles<CR>
+nnoremap <leader>b :Buffers<CR>
+nnoremap <leader>h :History<CR>
+nnoremap <leader>l :Lines<CR>
+nnoremap <leader>/ :BLines<CR>
+nnoremap <leader>s :Rg<CR>
 
 " buffer navigate
-nnoremap <leader>n :bn<CR>
-nnoremap <leader>p :bp<CR>
+nnoremap H :bprevious<CR>
+nnoremap L :bnext<CR>
 
 " show capslock status
 function! CapsLockStatus() abort
