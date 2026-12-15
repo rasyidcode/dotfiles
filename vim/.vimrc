@@ -155,20 +155,20 @@ function! CapsLockStatus() abort
     return ' CAPS OFF '
 endfunction
 
-function! CapsLockStatus2() abort
-    if !executable('xset')
-        return ''
-    endif
-
-    return system('xset -q') =~# 'Caps Lock:\s*on' ? ' CAPS ON ' : ' CAPS OFF '
-endfunction
-
-let g:airline_section_x = '%{CapsLockStatus()}'
+let g:capslock_status = CapsLockStatus()
+let g:airline_section_x = '%{g:capslock_status}'
 
 function! RefreshCapsLockStatus(timer) abort
-    redrawstatus
+    let l:status = CapsLockStatus()
+    if l:status !=# g:capslock_status
+        let g:capslock_status = l:status
+        redrawstatus
+    endif
 endfunction
 
 if exists('*timer_start')
-    call timer_start(250, function('RefreshCapsLockStatus'), {'repeat': -1})
+    if exists('g:capslock_timer')
+        call timer_stop(g:capslock_timer)
+    endif
+    let g:capslock_timer = timer_start(500, function('RefreshCapsLockStatus'), {'repeat': -1})
 endif
