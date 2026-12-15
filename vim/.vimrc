@@ -18,7 +18,7 @@ call plug#end()
 set number			        " Show line numbers
 set relativenumber		    " Relative numbers help with jumping lines
 set cursorline			    " Highlight the current line
-set clipboard=unnamedplus	" Use sytem clipboard
+" set clipboard=unnamedplus  " Use system clipboard
 set noshowmode              " hide message from the bottom line
 set mouse=a                 " enable mouse
 
@@ -39,13 +39,21 @@ set smartcase               " Automatically switches to case-sensitive
 set incsearch               " Enables incremental search
 set hlsearch                " Highlights all matches found in the active buffer
 
-" --- C-Specific Indentation --- 
-set tabstop=4			    " Number of visual spaces per TAB
-set softtabstop=4		    " Number of spaces in tab when editing
-set shiftwidth=4		    " Tabs under smartindent
-set expandtab			    " Convert tabs to spaces
-set smartindent			    " Intelegent indentation for C
-set cindent			        " Spesific indentation for C-style languages
+" --- General Indentation ---
+set tabstop=4               " Display tabs as four spaces
+set softtabstop=-1          " Follow shiftwidth when editing
+set shiftwidth=4            " Default indentation width
+set expandtab               " Convert tabs to spaces
+set autoindent              " Preserve indentation on new lines
+
+" --- Filetype-Specific Indentation ---
+filetype plugin indent on
+
+augroup indentation
+    autocmd!
+    autocmd FileType javascript,javascriptreact,typescript,typescriptreact,json,yaml setlocal shiftwidth=2
+    autocmd FileType c,cpp setlocal cindent
+augroup END
 
 " --- Keybindings ---
 let mapleader = " "
@@ -56,8 +64,9 @@ let g:netrw_banner = 1
 let g:netrw_liststyle = 3
 let g:netrw_browse_split = 0    " Re-use the same window when opening a file
 
-" Hide dotfiles and swap files by default (press 'a' to toggle)
-let g:netrw_list_hide = '.*\.sw[a-p]$,.*\.bak$,\~$'
+" Hide temporary files and generated directories
+" Press 'a' to cycle visibility modes
+let g:netrw_list_hide = '\.sw[a-p]$,\.bak$,\~$,^\.git/$,^node_modules/$'
 let g:netrw_hide = 1
 
 nnoremap <leader>e :Explore<CR>
@@ -66,10 +75,13 @@ autocmd FileType netrw setlocal bufhidden=wipe  " Wipe Netrw directory buffers w
 
 " --- Theming ---
 set termguicolors
-colorscheme slate " Use gruvbox theme
 set background=dark
 
-autocmd VimEnter * ++nested colorscheme gruvbox
+try
+    colorscheme gruvbox
+catch /^Vim\%((\a\+)\)\=:E185/
+    colorscheme slate
+endtry
 
 " --- vim-airline/vim-airline ---
 let g:airline_powerline_fonts = 1
@@ -102,14 +114,14 @@ function! s:on_lsp_buffer_enabled() abort
     nmap <buffer> gS <plug>(lsp-workspace-symbol-search)
     nmap <buffer> gr <plug>(lsp-references)
     nmap <buffer> gi <plug>(lsp-implementation)
-    nmap <buffer> gx <plug>(lsp-type-definition)
+    nmap <buffer> gy <plug>(lsp-type-definition)
     nmap <buffer> <leader>rn <plug>(lsp-rename)
     nmap <buffer> [g <plug>(lsp-previous-diagnostic)
     nmap <buffer> ]g <plug>(lsp-next-diagnostic)
     nmap <buffer> K <plug>(lsp-hover)
-    nmap <buffer> gf <plug>(lsp-document-format)
-    nnoremap <buffer> <expr><c-f> lsp#scroll(+4)
-    nnoremap <buffer> <expr><c-d> lsp#scroll(-4)
+    nmap <buffer> <leader>= <plug>(lsp-document-format)
+    nnoremap <buffer> <expr> <leader>j lsp#scroll(+4)
+    nnoremap <buffer> <expr> <leader>k lsp#scroll(-4)
 
     let g:lsp_format_sync_timeout = 1000
     autocmd! BufWritePre *.rs,*.go call execute('LspDocumentFormatSync')
