@@ -9,33 +9,37 @@ PACKAGES=("antigravity" "vim" "tmux" "nvim" "vscode")
 echo "==> Setting up dotfiles from: ${DOTFILES_DIR}"
 echo "==> Target directory: ${TARGET_DIR}"
 
-# Offer to install Vim and Tmux only when one or both are missing.
+# Ask separately before installing each missing application.
 install_applications() {
-    local missing=()
+    local to_install=()
+    local app answer
 
-    command -v vim >/dev/null 2>&1 || missing+=("vim")
-    command -v tmux >/dev/null 2>&1 || missing+=("tmux")
+    for app in vim tmux; do
+        if command -v "${app}" >/dev/null 2>&1; then
+            echo "==> ${app} is already installed; skipping."
+            continue
+        fi
 
-    if [ "${#missing[@]}" -eq 0 ]; then
-        echo "==> Vim and Tmux are already installed."
+        if [ ! -t 0 ]; then
+            echo "==> No interactive terminal detected; skipping ${app} installation."
+            continue
+        fi
+
+        read -r -p "Do you want to install ${app^}? (y/n) " answer
+        case "${answer}" in
+            [yY]|[yY][eE][sS])
+                to_install+=("${app}")
+                ;;
+            *)
+                echo "==> Skipping ${app}."
+                ;;
+        esac
+    done
+
+    if [ "${#to_install[@]}" -eq 0 ]; then
+        echo "==> No applications selected for installation."
         return
     fi
-
-    echo "==> The following applications are missing: ${missing[*]}"
-    local answer
-    if [ ! -t 0 ]; then
-        echo "==> No interactive terminal detected; skipping application installation."
-        return
-    fi
-
-    read -r -p "Would you like to install them now? [y/N] " answer
-    case "${answer}" in
-        [yY]|[yY][eE][sS]) ;;
-        *)
-            echo "==> Skipping application installation."
-            return
-            ;;
-    esac
 
     if ! command -v apt-get >/dev/null 2>&1; then
         echo "ERROR: apt-get was not found. This script expects Ubuntu." >&2
@@ -52,7 +56,7 @@ install_applications() {
     fi
 
     "${sudo_cmd[@]}" apt-get update
-    "${sudo_cmd[@]}" apt-get install -y "${missing[@]}"
+    "${sudo_cmd[@]}" apt-get install -y "${to_install[@]}"
 
     echo "==> Application installation completed."
 }
