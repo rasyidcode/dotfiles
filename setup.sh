@@ -9,7 +9,7 @@ PACKAGES=("antigravity" "vim" "tmux" "nvim" "vscode")
 echo "==> Setting up dotfiles from: ${DOTFILES_DIR}"
 echo "==> Target directory: ${TARGET_DIR}"
 
-# Install the applications whose configuration is managed by this repository.
+# Offer to install Vim and Tmux only when one or both are missing.
 install_applications() {
     local missing=()
 
@@ -21,14 +21,28 @@ install_applications() {
         return
     fi
 
-    echo "==> Installing: ${missing[*]}"
+    echo "==> The following applications are missing: ${missing[*]}"
+    local answer
+    if [ ! -t 0 ]; then
+        echo "==> No interactive terminal detected; skipping application installation."
+        return
+    fi
+
+    read -r -p "Would you like to install them now? [y/N] " answer
+    case "${answer}" in
+        [yY]|[yY][eE][sS]) ;;
+        *)
+            echo "==> Skipping application installation."
+            return
+            ;;
+    esac
 
     case "$(uname -s)" in
         Darwin)
             if ! command -v brew >/dev/null 2>&1; then
                 echo "ERROR: Homebrew is required to install Vim and Tmux on macOS." >&2
                 echo "Install Homebrew from https://brew.sh and run this script again." >&2
-                exit 1
+                return 1
             fi
             brew install "${missing[@]}"
             ;;
@@ -43,15 +57,15 @@ install_applications() {
 
             if [ -z "$package_manager" ]; then
                 echo "ERROR: Could not find a supported package manager (apt, dnf, pacman, zypper, apk)." >&2
-                echo "Please install Vim and Tmux manually, then run this script again." >&2
-                exit 1
+                echo "Please install the missing applications manually." >&2
+                return 1
             fi
 
             local sudo_cmd=()
             if [ "$EUID" -ne 0 ]; then
                 if ! command -v sudo >/dev/null 2>&1; then
                     echo "ERROR: sudo is required to install packages. Run as root or install sudo." >&2
-                    exit 1
+                    return 1
                 fi
                 sudo_cmd=("sudo")
             fi
@@ -77,11 +91,11 @@ install_applications() {
             ;;
         *)
             echo "ERROR: Unsupported operating system: $(uname -s)" >&2
-            exit 1
+            return 1
             ;;
     esac
 
-    echo "==> Vim and Tmux installation completed."
+    echo "==> Application installation completed."
 }
 
 install_applications
