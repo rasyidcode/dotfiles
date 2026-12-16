@@ -37,63 +37,22 @@ install_applications() {
             ;;
     esac
 
-    case "$(uname -s)" in
-        Darwin)
-            if ! command -v brew >/dev/null 2>&1; then
-                echo "ERROR: Homebrew is required to install Vim and Tmux on macOS." >&2
-                echo "Install Homebrew from https://brew.sh and run this script again." >&2
-                return 1
-            fi
-            brew install "${missing[@]}"
-            ;;
-        Linux)
-            local package_manager=""
-            for manager in apt-get dnf pacman zypper apk; do
-                if command -v "$manager" >/dev/null 2>&1; then
-                    package_manager="$manager"
-                    break
-                fi
-            done
+    if ! command -v apt-get >/dev/null 2>&1; then
+        echo "ERROR: apt-get was not found. This script expects Ubuntu." >&2
+        return 1
+    fi
 
-            if [ -z "$package_manager" ]; then
-                echo "ERROR: Could not find a supported package manager (apt, dnf, pacman, zypper, apk)." >&2
-                echo "Please install the missing applications manually." >&2
-                return 1
-            fi
-
-            local sudo_cmd=()
-            if [ "$EUID" -ne 0 ]; then
-                if ! command -v sudo >/dev/null 2>&1; then
-                    echo "ERROR: sudo is required to install packages. Run as root or install sudo." >&2
-                    return 1
-                fi
-                sudo_cmd=("sudo")
-            fi
-
-            case "$package_manager" in
-                apt-get)
-                    "${sudo_cmd[@]}" apt-get update
-                    "${sudo_cmd[@]}" apt-get install -y "${missing[@]}"
-                    ;;
-                dnf)
-                    "${sudo_cmd[@]}" dnf install -y "${missing[@]}"
-                    ;;
-                pacman)
-                    "${sudo_cmd[@]}" pacman -Sy --needed --noconfirm "${missing[@]}"
-                    ;;
-                zypper)
-                    "${sudo_cmd[@]}" zypper --non-interactive install "${missing[@]}"
-                    ;;
-                apk)
-                    "${sudo_cmd[@]}" apk add "${missing[@]}"
-                    ;;
-            esac
-            ;;
-        *)
-            echo "ERROR: Unsupported operating system: $(uname -s)" >&2
+    local sudo_cmd=()
+    if [ "$EUID" -ne 0 ]; then
+        if ! command -v sudo >/dev/null 2>&1; then
+            echo "ERROR: sudo is required to install packages. Run as root or install sudo." >&2
             return 1
-            ;;
-    esac
+        fi
+        sudo_cmd=("sudo")
+    fi
+
+    "${sudo_cmd[@]}" apt-get update
+    "${sudo_cmd[@]}" apt-get install -y "${missing[@]}"
 
     echo "==> Application installation completed."
 }
