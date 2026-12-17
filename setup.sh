@@ -46,17 +46,13 @@ install_applications() {
         return 1
     fi
 
-    local sudo_cmd=()
-    if [ "$EUID" -ne 0 ]; then
-        if ! command -v sudo >/dev/null 2>&1; then
-            echo "ERROR: sudo is required to install packages. Run as root or install sudo." >&2
-            return 1
-        fi
-        sudo_cmd=("sudo")
+    if ! command -v sudo >/dev/null 2>&1; then
+        echo "ERROR: sudo is not installed." >&2
+        return 1
     fi
 
-    "${sudo_cmd[@]}" apt-get update
-    "${sudo_cmd[@]}" apt-get install -y "${to_install[@]}"
+    sudo apt-get update
+    sudo apt-get install -y "${to_install[@]}"
 
     echo "==> Application installation completed."
 }
