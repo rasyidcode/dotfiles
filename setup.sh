@@ -9,79 +9,52 @@ PACKAGES=("antigravity" "vim" "tmux" "nvim" "vscode")
 echo "==> Setting up dotfiles from: ${DOTFILES_DIR}"
 echo "==> Target directory: ${TARGET_DIR}"
 
-# Install the applications whose configuration is managed by this repository.
+# Ask separately before installing each missing application.
 install_applications() {
-    local missing=()
+    local to_install=()
+    local app answer
 
-    command -v vim >/dev/null 2>&1 || missing+=("vim")
-    command -v tmux >/dev/null 2>&1 || missing+=("tmux")
+    for app in vim tmux; do
+        if command -v "${app}" >/dev/null 2>&1; then
+            echo "==> ${app} is already installed; skipping."
+            continue
+        fi
 
-    if [ "${#missing[@]}" -eq 0 ]; then
-        echo "==> Vim and Tmux are already installed."
+        if [ ! -t 0 ]; then
+            echo "==> No interactive terminal detected; skipping ${app} installation."
+            continue
+        fi
+
+        read -r -p "Do you want to install ${app^}? (y/n) " answer
+        case "${answer}" in
+            [yY]|[yY][eE][sS])
+                to_install+=("${app}")
+                ;;
+            *)
+                echo "==> Skipping ${app}."
+                ;;
+        esac
+    done
+
+    if [ "${#to_install[@]}" -eq 0 ]; then
+        echo "==> No applications selected for installation."
         return
     fi
 
-    echo "==> Installing: ${missing[*]}"
+    if ! command -v apt-get >/dev/null 2>&1; then
+        echo "ERROR: apt-get was not found. This script expects Ubuntu." >&2
+        return 1
+    fi
 
-    case "$(uname -s)" in
-        Darwin)
-            if ! command -v brew >/dev/null 2>&1; then
-                echo "ERROR: Homebrew is required to install Vim and Tmux on macOS." >&2
-                echo "Install Homebrew from https://brew.sh and run this script again." >&2
-                exit 1
-            fi
-            brew install "${missing[@]}"
-            ;;
-        Linux)
-            local package_manager=""
-            for manager in apt-get dnf pacman zypper apk; do
-                if command -v "$manager" >/dev/null 2>&1; then
-                    package_manager="$manager"
-                    break
-                fi
-            done
+    if ! command -v sudo >/dev/null 2>&1; then
+        echo "ERROR: sudo is not installed." >&2
+        return 1
+    fi
 
-            if [ -z "$package_manager" ]; then
-                echo "ERROR: Could not find a supported package manager (apt, dnf, pacman, zypper, apk)." >&2
-                echo "Please install Vim and Tmux manually, then run this script again." >&2
-                exit 1
-            fi
+    sudo apt-get update
+    sudo apt-get install -y "${to_install[@]}"
 
-            local sudo_cmd=()
-            if [ "$EUID" -ne 0 ]; then
-                if ! command -v sudo >/dev/null 2>&1; then
-                    echo "ERROR: sudo is required to install packages. Run as root or install sudo." >&2
-                    exit 1
-                fi
-                sudo_cmd=("sudo")
-            fi
-
-            case "$package_manager" in
-                apt-get)
-                    "${sudo_cmd[@]}" apt-get update
-                    "${sudo_cmd[@]}" apt-get install -y "${missing[@]}"
-                    ;;
-                dnf)
-                    "${sudo_cmd[@]}" dnf install -y "${missing[@]}"
-                    ;;
-                pacman)
-                    "${sudo_cmd[@]}" pacman -Sy --needed --noconfirm "${missing[@]}"
-                    ;;
-                zypper)
-                    "${sudo_cmd[@]}" zypper --non-interactive install "${missing[@]}"
-                    ;;
-                apk)
-                    "${sudo_cmd[@]}" apk add "${missing[@]}"
-                    ;;
-            esac
-            ;;
-        *)
-            echo "ERROR: Unsupported operating system: $(uname -s)" >&2
-            exit 1
-            ;;
-    esac
-
-    echo "==> Vim and Tmux installation completed."
+    echo "==> Application installation completed."
 }
 
 install_applications
